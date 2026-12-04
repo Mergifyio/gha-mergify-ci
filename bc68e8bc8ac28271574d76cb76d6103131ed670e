@@ -1,1 +1,6 @@
-Reworded the git-refs summary in action.yml and the README to 'for a check to diff' (review)
+Revision history for #421:
+
+rev 2 (content) 2026-12-04 12:42 UTC — Reworded the git-refs summary in action.yml and the README to 'for a check to diff' (review)
+rev 1 (initial) 2026-12-04 12:42 UTC
+
+<!-- mergify-revision-data: {"schema_version":1,"pull_number":421,"entries":[{"number":1,"change_type":"initial","old_sha":null,"new_sha":"2b6eac52ee1d0e7da58c7cd997f91f1f2db521bf","timestamp_iso":"2026-12-04T12:42:43Z","reason":"","replay_sha":null,"compare_url":null},{"number":2,"change_type":"content","old_sha":"2b6eac52ee1d0e7da58c7cd997f91f1f2db521bf","new_sha":"bc68e8bc8ac28271574d76cb76d6103131ed670e","timestamp_iso":"2026-12-04T12:42:43Z","reason":"Reworded the git-refs summary in action.yml and the README to 'for a check to diff' (review)","replay_sha":null,"compare_url":"https://github.com/Mergifyio/gha-mergify-ci/compare/2b6eac52ee1d0e7da58c7cd997f91f1f2db521bf...bc68e8bc8ac28271574d76cb76d6103131ed670e"}]} -->
