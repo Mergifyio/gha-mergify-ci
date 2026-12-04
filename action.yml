@@ -9,8 +9,9 @@ inputs:
     description: |
       The Mergify CI action:
       * junit-process: process JUnit XML files with Mergify Test Engine (Upload and Quarantine)
+      * git-refs: return the base/head git references for a check to diff, in Merge Queue context
       * scopes: detect and upload pull requests scopes to Mergify Merge Queue
-      * scopes-git-refs: return the base/head git references of the pull request in Merge Queue context
+      * scopes-git-refs: return the base/head git references the pull request's scopes are detected from, in Merge Queue context
       * scopes-upload: upload pull requests scopes to Mergify Merge Queue
       * wait-jobs: wait for specified jobs to complete before proceeding
     # Backward compat
@@ -107,11 +108,12 @@ outputs:
   base:
     description: |
       The Merge Queue-aware base SHA of the pull request. On a merge queue
-      batch built on other batches, scopes-git-refs and scopes-upload give
-      the top of those batches, which the batch's scopes are detected from.
-      From mergify-cli 2026.11.20, scopes gives the commit of the base
-      branch below them instead, so that a diff from it holds every pull
-      request that merges when the batch passes.
+      batch built on other batches, git-refs and scopes give the commit of
+      the base branch below them, so that a diff from it holds every pull
+      request that merges when the batch passes: compare from it in checks
+      no scope selects. scopes-git-refs and scopes-upload give the top of
+      those batches, which the batch's scopes are detected from. Before
+      mergify-cli 2026.11.20, every action gives the top of those batches.
     value: ${{ steps.git-refs-detection.outputs.base || steps.scopes-detection.outputs.base }}
   head:
     description: The Merge Queue-aware head SHA of the pull request
@@ -123,6 +125,7 @@ runs:
       shell: bash
       if: |
         inputs.action != 'junit-process' &&
+        inputs.action != 'git-refs' &&
         inputs.action != 'scopes' &&
         inputs.action != 'wait-jobs' &&
         inputs.action != 'scopes-git-refs' &&
@@ -131,7 +134,7 @@ runs:
         ACTION: ${{ inputs.action }}
       run: |
         echo "Unsupported action: $ACTION"
-        echo "Valid actions are: junit-process, scopes, scopes-git-refs, scopes-upload, wait-jobs"
+        echo "Valid actions are: junit-process, git-refs, scopes, scopes-git-refs, scopes-upload, wait-jobs"
         exit 1
 
     # Install the Mergify CLI through the shared setup-cli action. The version
@@ -176,20 +179,32 @@ runs:
         fi
         mergify ci junit-process -- "$FILES"
 
-    # --for-scopes keeps the base the scopes are detected from, as the base
-    # output says. CLIs before 2026.11.20 give it without the flag, and
-    # reject the flag.
+    # git-refs gives the CLI's base, the one for a check's own diffs. The
+    # scopes actions pass --for-scopes to keep the base the scopes are
+    # detected from, as the base output says. CLIs before 2026.11.20 give
+    # that base without the flag, and reject the flag: git-refs refuses them,
+    # since a diff from that base misses pull requests the batch merges.
     - name: Detect head sha and base sha
-      if: inputs.action == 'scopes-git-refs' || inputs.action == 'scopes-upload'
+      if: |
+        inputs.action == 'git-refs' ||
+        inputs.action == 'scopes-git-refs' ||
+        inputs.action == 'scopes-upload'
       id: git-refs-detection
       shell: bash
       env:
         MERGIFY_CONFIG_PATH: ${{ inputs.mergify_config_path }}
+        ACTION: ${{ inputs.action }}
       run: |
-        if grep -q -- --for-scopes <<< "$(mergify ci git-refs --help 2>&1)"; then
-          mergify ci git-refs --for-scopes
-        else
+        if ! grep -q -- --for-scopes <<< "$(mergify ci git-refs --help 2>&1)"; then
+          if [ "$ACTION" = git-refs ]; then
+            echo "::error::action git-refs needs mergify-cli 2026.11.20 or later, this job installed $(mergify --version)"
+            exit 1
+          fi
           mergify ci git-refs
+        elif [ "$ACTION" = git-refs ]; then
+          mergify ci git-refs
+        else
+          mergify ci git-refs --for-scopes
         fi
 
     - name: Detect scopes, head sha and base sha

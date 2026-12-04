@@ -511,10 +511,17 @@ jobs:
           git push --quiet "$RUNNER_TEMP/origin.git" "refs/notes/mergify/$HEAD_REF"
           git remote set-url origin "$RUNNER_TEMP/origin.git"
 
+      - name: Trying action git-refs
+        id: git-refs
+        uses: ./
+        with:
+          action: git-refs
+          mergify_cli_version: latest
+
       # The latest CLI, so that a release whose help no longer lists
       # --for-scopes fails here rather than moving the base unnoticed.
       - name: Trying action scopes-git-refs
-        id: git-refs
+        id: scopes-git-refs
         uses: ./
         with:
           action: scopes-git-refs
@@ -522,7 +529,7 @@ jobs:
 
       # 2026.11.19 is the last release without --for-scopes.
       - name: Trying action scopes-git-refs with a CLI that predates --for-scopes
-        id: git-refs-old-cli
+        id: scopes-git-refs-old-cli
         uses: ./
         with:
           action: scopes-git-refs
@@ -530,6 +537,16 @@ jobs:
 
       - name: Check that step ran mergify-cli 2026.11.19
         run: test "$(mergify --version)" = "mergify 2026.11.19"
+
+      # Such a CLI gives the top of the batches under this one, which git-refs
+      # refuses rather than give as the base of a check's diffs.
+      - name: Trying action git-refs with a CLI that predates the queue base
+        id: git-refs-old-cli
+        continue-on-error: true
+        uses: ./
+        with:
+          action: git-refs
+          mergify_cli_version: 2026.11.19
 
       # Neither step below has a token to send scopes with: each warns and
       # passes.
@@ -552,7 +569,9 @@ jobs:
       - name: Verify the base of each action
         env:
           GIT_REFS_BASE: ${{ steps.git-refs.outputs.base }}
-          OLD_CLI_BASE: ${{ steps.git-refs-old-cli.outputs.base }}
+          GIT_REFS_OLD_CLI_OUTCOME: ${{ steps.git-refs-old-cli.outcome }}
+          SCOPES_GIT_REFS_BASE: ${{ steps.scopes-git-refs.outputs.base }}
+          OLD_CLI_BASE: ${{ steps.scopes-git-refs-old-cli.outputs.base }}
           UPLOAD_BASE: ${{ steps.scopes-upload.outputs.base }}
           SCOPES_BASE: ${{ steps.scopes.outputs.base }}
         run: |
@@ -565,10 +584,15 @@ jobs:
               status=1
             fi
           }
-          expect scopes-git-refs "$GIT_REFS_BASE" "$CHECKING_BASE"
+          expect git-refs "$GIT_REFS_BASE" "$QUEUE_BASE"
+          expect scopes-git-refs "$SCOPES_GIT_REFS_BASE" "$CHECKING_BASE"
           expect "scopes-git-refs with mergify-cli 2026.11.19" "$OLD_CLI_BASE" "$CHECKING_BASE"
           expect scopes-upload "$UPLOAD_BASE" "$CHECKING_BASE"
           expect scopes "$SCOPES_BASE" "$QUEUE_BASE"
+          if [ "$GIT_REFS_OLD_CLI_OUTCOME" != failure ]; then
+            echo "::error::git-refs did not refuse mergify-cli 2026.11.19: $GIT_REFS_OLD_CLI_OUTCOME"
+            status=1
+          fi
           exit "$status"
 
   test-junit:
