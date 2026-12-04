@@ -8,7 +8,7 @@ inputs:
   action:
     description: |
       The Mergify CI action:
-      * junit-process: process JUnit XML files with Mergify CI Insights (Upload and Quarantine)
+      * junit-process: process JUnit XML files with Mergify Test Engine (Upload and Quarantine)
       * scopes: detect and upload pull requests scopes to Mergify Merge Queue
       * scopes-git-refs: return the base/head git references of the pull request in Merge Queue context
       * scopes-upload: upload pull requests scopes to Mergify Merge Queue
