@@ -3,6 +3,7 @@
 GitHub Action to:
 
 * junit-process: process JUnit XML files with Mergify Test Engine (Upload and Quarantine)
+* git-refs: give the base and head for a check to diff, in Merge Queue context
 * scopes: detect and upload pull requests scopes to Mergify Merge Queue
 
 More information on https://mergify.com
@@ -81,6 +82,43 @@ everywhere else, set it on those runs only.
 [Jobs that keep a key](https://docs.mergify.com/integrations/gha/oidc/#jobs-that-keep-a-key)
 shows how for each case. If your workflows store `MERGIFY_TOKEN` today,
 [move them off it](https://docs.mergify.com/integrations/gha/oidc/#move-your-workflows-off-mergify_token).
+
+## Diffing a merge queue batch
+
+A check that reads the changes of a pull request rather than the whole
+tree, such as a secret scan, a dependency audit or a linter on the changed
+files, needs a base to diff from. `action: git-refs` gives it as the `base`
+output, with the commit to diff to as `head`:
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0
+
+- uses: Mergifyio/gha-mergify-ci@v34
+  id: refs
+  with:
+    action: git-refs
+
+- run: git diff --name-only "$BASE" "$HEAD"
+  env:
+    BASE: ${{ steps.refs.outputs.base }}
+    HEAD: ${{ steps.refs.outputs.head }}
+```
+
+On a merge queue batch built on other batches, `base` is the commit of the
+base branch below all of them. A batch that passes can merge the batches it
+was built on along with its own pull requests, so the diff from that base
+holds every pull request its checks clear. On any other run, `base` is the
+base of the pull request or push, as for the other actions.
+
+The action needs mergify-cli 2026.11.20 or later, and fails the step with an
+older one: if you pin `mergify_cli_version`, pin that version or a later one.
+
+To compute scopes with your own tool, such as `nx affected` or Bazel, use
+`action: scopes-git-refs` instead. Its `base` is the top of the batches
+under the one being checked, so a batch selects the scopes of its own pull
+requests only.
 
 ## Merge Queue scopes
 
@@ -188,7 +226,7 @@ that version or a later one.
 
 | Input | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `action` | string | false | `junit-process` | The Mergify CI action:<br>• junit-process: process JUnit XML files with Mergify Test Engine (Upload and Quarantine)<br>• scopes: detect and upload pull requests scopes to Mergify Merge Queue<br>• scopes-git-refs: return the base/head git references of the pull request in Merge Queue context<br>• scopes-upload: upload pull requests scopes to Mergify Merge Queue<br>• wait-jobs: wait for specified jobs to complete before proceeding |
+| `action` | string | false | `junit-process` | The Mergify CI action:<br>• junit-process: process JUnit XML files with Mergify Test Engine (Upload and Quarantine)<br>• git-refs: return the base/head git references for a check to diff, in Merge Queue context<br>• scopes: detect and upload pull requests scopes to Mergify Merge Queue<br>• scopes-git-refs: return the base/head git references the pull request's scopes are detected from, in Merge Queue context<br>• scopes-upload: upload pull requests scopes to Mergify Merge Queue<br>• wait-jobs: wait for specified jobs to complete before proceeding |
 | `all_scopes` | string | false | `false` | Declare that the pull request impacts all scopes (actions: scopes, scopes-upload). The Merge Queue treats such a pull request as a barrier: it conflicts with every scope, so it is never batched or merged in parallel with other pull requests. Typical use: a build-system or CI configuration change where enumerating every impacted scope is brittle. With action: scopes, it counts only if `scopes.source` declares `manual: null` beside `files`, as for `scopes`; with `files` alone, list such files in `barrier_files` instead. |
 | `base` | string | false |  | Base git reference for scope detection (action: scopes). Overrides the automatic push/pull-request detection. Leave unset to auto-detect. |
 | `head` | string | false |  | Head git reference for scope detection (action: scopes). Defaults to HEAD. Leave unset to auto-detect. |
@@ -211,7 +249,7 @@ that version or a later one.
 | --- | --- |
 | `test_results_upload` | Outcome of the JUnit test-results upload to Mergify Test Engine (action: junit-process): `success`, `rejected` or `failed`. `rejected`: Mergify refused the upload, e.g. from a key not granted CI Reporting, or the job's ID token got no Mergify token, e.g. when no trust policy of your organization allows the job. `failed`: a transient upload error. Empty when the junit-process step did not run or the installed mergify-cli predates this output. |
 | `scopes` | Stringified JSON mapping with names of all scopes matching any of the changed files |
-| `base` | The Merge Queue-aware base SHA of the pull request. On a merge queue batch built on other batches, scopes-git-refs and scopes-upload give the top of those batches, which the batch's scopes are detected from. From mergify-cli 2026.11.20, scopes gives the commit of the base branch below them instead, so that a diff from it holds every pull request that merges when the batch passes. |
+| `base` | The Merge Queue-aware base SHA of the pull request. On a merge queue batch built on other batches, git-refs and scopes give the commit of the base branch below them, so that a diff from it holds every pull request that merges when the batch passes: compare from it in checks no scope selects. scopes-git-refs and scopes-upload give the top of those batches, which the batch's scopes are detected from. Before mergify-cli 2026.11.20, every action gives the top of those batches. |
 | `head` | The Merge Queue-aware head SHA of the pull request |
 
 A rejected upload does not fail the step. To surface dead ingest in your workflow, check the output explicitly:
