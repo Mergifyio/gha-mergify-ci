@@ -2,7 +2,7 @@
 
 GitHub Action to:
 
-* junit-process: process JUnit XML files with Mergify CI Insights (Upload and Quarantine)
+* junit-process: process JUnit XML files with Mergify Test Engine (Upload and Quarantine)
 * scopes: detect and upload pull requests scopes to Mergify Merge Queue
 
 More information on https://mergify.com
@@ -188,7 +188,7 @@ that version or a later one.
 
 | Input | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `action` | string | false | `junit-process` | The Mergify CI action:<br>• junit-process: process JUnit XML files with Mergify CI Insights (Upload and Quarantine)<br>• scopes: detect and upload pull requests scopes to Mergify Merge Queue<br>• scopes-git-refs: return the base/head git references of the pull request in Merge Queue context<br>• scopes-upload: upload pull requests scopes to Mergify Merge Queue<br>• wait-jobs: wait for specified jobs to complete before proceeding |
+| `action` | string | false | `junit-process` | The Mergify CI action:<br>• junit-process: process JUnit XML files with Mergify Test Engine (Upload and Quarantine)<br>• scopes: detect and upload pull requests scopes to Mergify Merge Queue<br>• scopes-git-refs: return the base/head git references of the pull request in Merge Queue context<br>• scopes-upload: upload pull requests scopes to Mergify Merge Queue<br>• wait-jobs: wait for specified jobs to complete before proceeding |
 | `all_scopes` | string | false | `false` | Declare that the pull request impacts all scopes (actions: scopes, scopes-upload). The Merge Queue treats such a pull request as a barrier: it conflicts with every scope, so it is never batched or merged in parallel with other pull requests. Typical use: a build-system or CI configuration change where enumerating every impacted scope is brittle. With action: scopes, it counts only if `scopes.source` declares `manual: null` beside `files`, as for `scopes`; with `files` alone, list such files in `barrier_files` instead. |
 | `base` | string | false |  | Base git reference for scope detection (action: scopes). Overrides the automatic push/pull-request detection. Leave unset to auto-detect. |
 | `head` | string | false |  | Head git reference for scope detection (action: scopes). Defaults to HEAD. Leave unset to auto-detect. |
