@@ -52,7 +52,7 @@ repository, GitHub gives runs for pull requests from forks no ID token: skip
 the upload there with
 `if: (success() || failure()) && (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository)`.
 
-Need help setting it up? See the [GitHub Actions setup guide](https://docs.mergify.com/ci-insights/setup/github-actions/) on the Mergify docs.
+Need help setting it up? See the [GitHub Actions setup guide](https://docs.mergify.com/test-engine/setup/github-actions/) on the Mergify docs.
 
 ## Use an application key instead
 
