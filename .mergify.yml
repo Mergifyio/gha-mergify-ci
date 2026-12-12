@@ -35,29 +35,6 @@ queue_rules:
     merge_conditions:
       - and: *CheckRuns
 
-pull_request_rules:
-  - name: request review
-    conditions:
-      - -author=dependabot[bot]
-      - -author=renovate[bot]
-      - -author=mergify-ci-bot
-      - -merged
-      - -closed
-      - check-success=all-greens
-      - "#changes-requested-reviews-by=0"
-      - review-requested!=@devs
-      - and:
-          - not:
-              or: &DefaultReviewCond
-                - "#approved-reviews-by>=1"
-                - author = dependabot[bot]
-                - author = renovate[bot]
-                - author = mergify-ci-bot
-    actions:
-      request_reviews:
-        teams:
-          - devs
-
 merge_protections:
   - name: 🤖 Continuous Integration
     if: []
@@ -67,7 +44,11 @@ merge_protections:
   - name: 👀 Review Requirements
     if: []
     success_conditions:
-      - or: *DefaultReviewCond
+      - or:
+          - "#approved-reviews-by>=1"
+          - author = dependabot[bot]
+          - author = renovate[bot]
+          - author = mergify-ci-bot
 
 merge_protections_settings:
   reporting_method: deployments
