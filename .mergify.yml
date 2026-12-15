@@ -38,8 +38,6 @@ queue_rules:
 pull_request_rules:
   - name: request review
     conditions:
-      - -author=dependabot[bot]
-      - -author=renovate[bot]
       - -merged
       - -closed
       - check-success=all-greens
@@ -49,8 +47,12 @@ pull_request_rules:
           - not:
               or: &DefaultReviewCond
                 - "#approved-reviews-by>=1"
-                - author = dependabot[bot]
-                - author = renovate[bot]
+                # The release job holds the release App's key.
+                - and:
+                    - or:
+                        - author = dependabot[bot]
+                        - author = renovate[bot]
+                    - -files = .github/workflows/release.yaml
     actions:
       request_reviews:
         teams:
