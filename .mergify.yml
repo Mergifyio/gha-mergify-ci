@@ -9,6 +9,12 @@ shared:
     merge_method: squash
   CheckRuns: &CheckRuns
     - check-success=all-greens
+  # The release job holds the release App's key.
+  NeedsReviewCond: &NeedsReviewCond
+    - and:
+        - -author = dependabot[bot]
+        - -author = renovate[bot]
+    - files = .github/workflows/release.yaml
 
 
 merge_queue:
@@ -43,16 +49,8 @@ pull_request_rules:
       - check-success=all-greens
       - "#changes-requested-reviews-by=0"
       - review-requested!=@devs
-      - and:
-          - not:
-              or: &DefaultReviewCond
-                - "#approved-reviews-by>=1"
-                # The release job holds the release App's key.
-                - and:
-                    - or:
-                        - author = dependabot[bot]
-                        - author = renovate[bot]
-                    - -files = .github/workflows/release.yaml
+      - or: *NeedsReviewCond
+      - -approved-reviews-by = @devs
     actions:
       request_reviews:
         teams:
@@ -65,9 +63,12 @@ merge_protections:
       - and: *CheckRuns
 
   - name: 👀 Review Requirements
-    if: []
+    # In `if`, read off each pull request: a success condition reads `files` across a whole batch.
+    if:
+      - or: *NeedsReviewCond
     success_conditions:
-      - or: *DefaultReviewCond
+      # `#approved-reviews-by` would count a bot's approval too.
+      - approved-reviews-by = @devs
 
 merge_protections_settings:
   reporting_method: deployments
