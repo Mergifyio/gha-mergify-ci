@@ -40,7 +40,6 @@ pull_request_rules:
     conditions:
       - -author=dependabot[bot]
       - -author=renovate[bot]
-      - -author=mergify-ci-bot
       - -merged
       - -closed
       - check-success=all-greens
@@ -52,7 +51,6 @@ pull_request_rules:
                 - "#approved-reviews-by>=1"
                 - author = dependabot[bot]
                 - author = renovate[bot]
-                - author = mergify-ci-bot
     actions:
       request_reviews:
         teams:
