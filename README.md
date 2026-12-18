@@ -86,9 +86,10 @@ shows how for each case. If your workflows store `MERGIFY_TOKEN` today,
 ## Diffing a merge queue batch
 
 A check that reads the changes of a pull request rather than the whole
-tree, such as a secret scan, a dependency audit or a linter on the changed
-files, needs a base to diff from. `action: git-refs` gives it as the `base`
-output, with the commit to diff to as `head`:
+tree, such as a test selector, a linter on the changed files, a secret scan
+or a dependency audit, needs a base to diff from, whether or not a scope
+selects its job. `action: git-refs` gives it as the `base` output, with the
+commit to diff to as `head`:
 
 ```yaml
 - uses: actions/checkout@v7
@@ -249,7 +250,7 @@ that version or a later one.
 | --- | --- |
 | `test_results_upload` | Outcome of the JUnit test-results upload to Mergify Test Engine (action: junit-process): `success`, `rejected` or `failed`. `rejected`: Mergify refused the upload, e.g. from a key not granted CI Reporting, or the job's ID token got no Mergify token, e.g. when no trust policy of your organization allows the job. `failed`: a transient upload error. Empty when the junit-process step did not run or the installed mergify-cli predates this output. |
 | `scopes` | Stringified JSON mapping with names of all scopes matching any of the changed files |
-| `base` | The Merge Queue-aware base SHA of the pull request. On a merge queue batch built on other batches, git-refs and scopes give the commit of the base branch below them, so that a diff from it holds every pull request that merges when the batch passes: compare from it in checks no scope selects. scopes-git-refs and scopes-upload give the top of those batches, which the batch's scopes are detected from. Before mergify-cli 2026.11.20, every action gives the top of those batches. |
+| `base` | The Merge Queue-aware base SHA of the pull request. On a merge queue batch built on other batches, git-refs and scopes give the queue base, the commit of the base branch below them: a diff from it holds every pull request that merges when the batch passes. A check that reads a diff to pick what the batch runs, such as a test selector, compares from it, whether or not a scope selects its job. scopes-git-refs and scopes-upload give the batch's own base, the top of those batches, which scope detection compares from. Before mergify-cli 2026.11.20, every action gives the top of those batches. See [Which base a check compares from](https://docs.mergify.com/merge-queue/batches/metadata#which-base-a-check-compares-from). |
 | `head` | The Merge Queue-aware head SHA of the pull request |
 
 A rejected upload does not fail the step. To surface dead ingest in your workflow, check the output explicitly:
