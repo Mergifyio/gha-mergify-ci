@@ -108,15 +108,12 @@ outputs:
   base:
     description: |
       The Merge Queue-aware base SHA of the pull request. On a merge queue
-      batch built on other batches, git-refs and scopes give the queue base,
-      the commit of the base branch below them: a diff from it holds every
-      pull request that merges when the batch passes. A check that reads a
-      diff to pick what the batch runs, such as a test selector, compares
-      from it, whether or not a scope selects its job. scopes-git-refs and
-      scopes-upload give the batch's own base, the top of those batches,
-      which scope detection compares from. Before mergify-cli 2026.11.20,
-      every action gives the top of those batches. See
-      https://docs.mergify.com/merge-queue/batches/metadata#which-base-a-check-compares-from
+      batch built on other batches, git-refs and scopes give the commit of
+      the base branch below them, so that a diff from it holds every pull
+      request that merges when the batch passes: compare from it in checks
+      no scope selects. scopes-git-refs and scopes-upload give the top of
+      those batches, which the batch's scopes are detected from. Before
+      mergify-cli 2026.11.20, every action gives the top of those batches.
     value: ${{ steps.git-refs-detection.outputs.base || steps.scopes-detection.outputs.base }}
   head:
     description: The Merge Queue-aware head SHA of the pull request
