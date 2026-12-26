@@ -720,7 +720,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: Verify all jobs succeeded
-        uses: Mergifyio/gha-mergify-ci@c7ca96a211d5013e205c833587bb92f2e321f9f3 # v51
+        uses: Mergifyio/gha-mergify-ci@5a3dbd1573da31b117fc2e1818dbf9f65e7b6b2e # v52
         with:
           action: wait-jobs
           jobs: ${{ toJSON(needs) }}
