@@ -144,13 +144,13 @@ runs:
     # Hence two variants: forward an explicit value, or call with no version.
     - name: Setup Mergify CLI 🔧
       if: inputs.mergify_cli_version != ''
-      uses: Mergifyio/setup-cli@b28d0f95d0a466533334296697702195b24f71ad # v1.32.0
+      uses: Mergifyio/setup-cli@88ec9b316048f3768772d2904f82276027246731 # v1.33.0
       with:
         mergify_cli_version: ${{ inputs.mergify_cli_version }}
 
     - name: Setup Mergify CLI (pinned default) 🔧
       if: inputs.mergify_cli_version == ''
-      uses: Mergifyio/setup-cli@b28d0f95d0a466533334296697702195b24f71ad # v1.32.0
+      uses: Mergifyio/setup-cli@88ec9b316048f3768772d2904f82276027246731 # v1.33.0
 
     # A step-level env entry that evaluates to '' is still exported, and it
     # shadows the caller's job-level or step-level MERGIFY_TEST_JOB_NAME and
